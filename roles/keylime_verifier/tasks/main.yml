@@ -1,0 +1,52 @@
+---
+- name: Load OS-specific variables
+  ansible.builtin.include_vars: "{{ ansible_os_family }}.yml"
+
+- name: Install keylime verifier package
+  ansible.builtin.dnf:
+    name: "{{ _keylime_verifier_package }}"
+    state: present
+  become: true
+
+- name: Ensure verifier drop-in config directory exists
+  ansible.builtin.file:
+    path: "{{ keylime_config_dir | default('/etc/keylime') }}/verifier.conf.d"
+    state: directory
+    owner: root
+    group: "{{ keylime_group | default('keylime') }}"
+    mode: "0750"
+  become: true
+
+- name: Deploy verifier configuration
+  ansible.builtin.template:
+    src: verifier.conf.j2
+    dest: "{{ keylime_config_dir | default('/etc/keylime') }}/verifier.conf.d/ansible.conf"
+    owner: root
+    group: "{{ keylime_group | default('keylime') }}"
+    mode: "0640"
+  become: true
+  notify: Restart keylime_verifier
+
+- name: Open verifier firewall port
+  ansible.posix.firewalld:
+    port: "{{ keylime_verifier_port }}/tcp"
+    permanent: true
+    immediate: true
+    state: enabled
+  become: true
+  when: keylime_manage_firewall | default(true)
+
+- name: Manage keylime_verifier service
+  ansible.builtin.systemd:
+    name: keylime_verifier
+    state: "{{ keylime_verifier_state }}"
+    enabled: "{{ keylime_verifier_enabled }}"
+    daemon_reload: true
+  become: true
+
+- name: Wait for verifier to be ready
+  ansible.builtin.wait_for:
+    host: "{{ keylime_verifier_ip }}"
+    port: "{{ keylime_verifier_port }}"
+    timeout: 30
+  when: keylime_verifier_state == 'started'

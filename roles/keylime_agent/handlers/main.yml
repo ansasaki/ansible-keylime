@@ -1,0 +1,8 @@
+---
+- name: Restart keylime_agent
+  ansible.builtin.systemd:
+    name: keylime_agent
+    state: restarted
+    daemon_reload: true
+  become: true
+  when: keylime_agent_state == 'started'

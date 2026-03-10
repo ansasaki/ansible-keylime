@@ -1,0 +1,10 @@
+---
+# Deploy keylime agent only.
+#
+# Usage:
+#   ansible-playbook -i inventory playbooks/agent.yml
+
+- name: Deploy keylime agent
+  hosts: keylime_agent
+  roles:
+    - keylime_agent

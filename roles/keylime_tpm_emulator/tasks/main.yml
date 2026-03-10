@@ -1,0 +1,71 @@
+---
+- name: Install swtpm packages
+  ansible.builtin.dnf:
+    name:
+      - swtpm
+      - swtpm-tools
+      - tpm2-abrmd
+    state: present
+  become: true
+
+- name: Ensure swtpm state directory exists
+  ansible.builtin.file:
+    path: "{{ keylime_tpm_emulator_state_dir }}"
+    state: directory
+    owner: tss
+    group: tss
+    mode: "0750"
+  become: true
+
+- name: Check if swtpm is already initialized
+  ansible.builtin.stat:
+    path: "{{ keylime_tpm_emulator_state_dir }}/tpm2-00.permall"
+  register: _swtpm_state
+
+- name: Initialize swtpm state
+  ansible.builtin.command:
+    cmd: >-
+      swtpm_setup
+      --tpmstate {{ keylime_tpm_emulator_state_dir }}
+      --tpm2
+      --createek
+      --decryption
+      --create-ek-cert
+      --create-platform-cert
+      --overwrite
+  become: true
+  when: not _swtpm_state.stat.exists
+  changed_when: true
+
+- name: Deploy swtpm systemd service
+  ansible.builtin.template:
+    src: swtpm.service.j2
+    dest: /etc/systemd/system/swtpm.service
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  notify: Restart swtpm
+
+- name: Manage swtpm service
+  ansible.builtin.systemd:
+    name: swtpm
+    state: "{{ keylime_tpm_emulator_state }}"
+    enabled: "{{ keylime_tpm_emulator_enabled }}"
+    daemon_reload: true
+  become: true
+
+- name: Manage tpm2-abrmd service
+  ansible.builtin.systemd:
+    name: tpm2-abrmd
+    state: "{{ keylime_tpm_emulator_state }}"
+    enabled: "{{ keylime_tpm_emulator_enabled }}"
+    daemon_reload: true
+  become: true
+
+- name: Verify TPM device is accessible
+  ansible.builtin.command:
+    cmd: tpm2_getcap properties-fixed
+  changed_when: false
+  become: true
+  when: keylime_tpm_emulator_state == 'started'

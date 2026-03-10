@@ -1,0 +1,31 @@
+---
+# Registrar bind address
+keylime_registrar_ip: "127.0.0.1"
+
+# HTTP port (agent self-registration, unauthenticated)
+keylime_registrar_port: 8890
+
+# HTTPS port (admin/verifier queries, mTLS)
+keylime_registrar_tls_port: 8891
+
+# TLS configuration
+# Set to "default" to share certificates with verifier (cv_ca dir)
+# Set to "generate" to generate registrar-specific CA in reg_ca dir
+keylime_registrar_tls_dir: default
+
+# Database configuration
+# Set to "sqlite" for default SQLite, or a full SQLAlchemy URL
+keylime_registrar_database_url: sqlite
+
+# Whether to auto-migrate database schema
+keylime_registrar_auto_migrate_db: true
+
+# TPM identity mode: default, ek_cert_or_iak_idevid, ek_cert, iak_idevid
+keylime_registrar_tpm_identity: default
+
+# Service management
+keylime_registrar_state: started
+keylime_registrar_enabled: true
+
+# Additional configuration options (written as-is to the drop-in config)
+keylime_registrar_extra_config: {}

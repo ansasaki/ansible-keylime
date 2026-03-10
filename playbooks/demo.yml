@@ -1,0 +1,20 @@
+---
+# Demo environment: swtpm + IMA + all keylime components.
+# Suitable for development, testing, and demonstrations.
+#
+# Usage:
+#   ansible-playbook -i inventory playbooks/demo.yml
+
+- name: Deploy keylime server with software TPM
+  hosts: keylime_server
+  roles:
+    - keylime_tpm_emulator
+    - keylime_registrar
+    - keylime_verifier
+
+- name: Deploy keylime agent with software TPM and IMA
+  hosts: keylime_agent
+  roles:
+    - keylime_tpm_emulator
+    - keylime_ima
+    - keylime_agent

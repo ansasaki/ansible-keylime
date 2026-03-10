@@ -1,0 +1,24 @@
+---
+# Example inventory for a two-host keylime deployment.
+# Copy to your inventory directory and adjust IPs/hostnames.
+
+all:
+  children:
+    keylime_server:
+      hosts:
+        server1:
+          ansible_host: 192.168.122.10
+      vars:
+        # Verifier listens on all interfaces
+        keylime_verifier_ip: "0.0.0.0"
+        keylime_registrar_ip: "0.0.0.0"
+
+    keylime_agent:
+      hosts:
+        agent1:
+          ansible_host: 192.168.122.20
+      vars:
+        keylime_agent_registrar_ip: 192.168.122.10
+        keylime_agent_ip: "0.0.0.0"
+        keylime_agent_contact_ip: 192.168.122.20
+        keylime_agent_uuid: hash_ek

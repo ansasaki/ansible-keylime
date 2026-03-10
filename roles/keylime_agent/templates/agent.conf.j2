@@ -1,0 +1,22 @@
+# Managed by Ansible - do not edit manually
+[agent]
+uuid = "{{ keylime_agent_uuid }}"
+ip = "{{ keylime_agent_ip }}"
+port = {{ keylime_agent_port }}
+contact_ip = "{{ keylime_agent_contact_ip }}"
+contact_port = {{ keylime_agent_contact_port }}
+registrar_ip = "{{ keylime_agent_registrar_ip }}"
+registrar_port = {{ keylime_agent_registrar_port }}
+enable_agent_mtls = {{ keylime_agent_enable_mtls | lower }}
+run_as = "{{ keylime_agent_run_as }}"
+tpm_hash_alg = "{{ keylime_agent_tpm_hash_alg }}"
+tpm_encryption_alg = "{{ keylime_agent_tpm_encryption_alg }}"
+tpm_signing_alg = "{{ keylime_agent_tpm_signing_alg }}"
+{% if keylime_agent_tpm_ownerpassword %}
+tpm_ownerpassword = "{{ keylime_agent_tpm_ownerpassword }}"
+{% endif %}
+enable_iak_idevid = {{ keylime_agent_enable_iak_idevid | lower }}
+
+{% for key, value in keylime_agent_extra_config.items() %}
+{{ key }} = {{ value }}
+{% endfor %}

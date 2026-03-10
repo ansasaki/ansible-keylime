@@ -1,0 +1,13 @@
+# Managed by Ansible - do not edit manually
+[registrar]
+ip = "{{ keylime_registrar_ip }}"
+port = {{ keylime_registrar_port }}
+tls_port = {{ keylime_registrar_tls_port }}
+tls_dir = {{ keylime_registrar_tls_dir }}
+database_url = {{ keylime_registrar_database_url }}
+auto_migrate_db = {{ keylime_registrar_auto_migrate_db | string }}
+tpm_identity = {{ keylime_registrar_tpm_identity }}
+
+{% for key, value in keylime_registrar_extra_config.items() %}
+{{ key }} = {{ value }}
+{% endfor %}

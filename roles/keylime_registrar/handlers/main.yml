@@ -1,0 +1,8 @@
+---
+- name: Restart keylime_registrar
+  ansible.builtin.systemd:
+    name: keylime_registrar
+    state: restarted
+    daemon_reload: true
+  become: true
+  when: keylime_registrar_state == 'started'

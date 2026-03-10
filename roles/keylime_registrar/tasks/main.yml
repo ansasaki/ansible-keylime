@@ -1,0 +1,61 @@
+---
+- name: Load OS-specific variables
+  ansible.builtin.include_vars: "{{ ansible_os_family }}.yml"
+
+- name: Install keylime registrar package
+  ansible.builtin.dnf:
+    name: "{{ _keylime_registrar_package }}"
+    state: present
+  become: true
+
+- name: Ensure registrar drop-in config directory exists
+  ansible.builtin.file:
+    path: "{{ keylime_config_dir | default('/etc/keylime') }}/registrar.conf.d"
+    state: directory
+    owner: root
+    group: "{{ keylime_group | default('keylime') }}"
+    mode: "0750"
+  become: true
+
+- name: Deploy registrar configuration
+  ansible.builtin.template:
+    src: registrar.conf.j2
+    dest: "{{ keylime_config_dir | default('/etc/keylime') }}/registrar.conf.d/ansible.conf"
+    owner: root
+    group: "{{ keylime_group | default('keylime') }}"
+    mode: "0640"
+  become: true
+  notify: Restart keylime_registrar
+
+- name: Open registrar HTTP port
+  ansible.posix.firewalld:
+    port: "{{ keylime_registrar_port }}/tcp"
+    permanent: true
+    immediate: true
+    state: enabled
+  become: true
+  when: keylime_manage_firewall | default(true)
+
+- name: Open registrar HTTPS port
+  ansible.posix.firewalld:
+    port: "{{ keylime_registrar_tls_port }}/tcp"
+    permanent: true
+    immediate: true
+    state: enabled
+  become: true
+  when: keylime_manage_firewall | default(true)
+
+- name: Manage keylime_registrar service
+  ansible.builtin.systemd:
+    name: keylime_registrar
+    state: "{{ keylime_registrar_state }}"
+    enabled: "{{ keylime_registrar_enabled }}"
+    daemon_reload: true
+  become: true
+
+- name: Wait for registrar to be ready
+  ansible.builtin.wait_for:
+    host: "{{ keylime_registrar_ip }}"
+    port: "{{ keylime_registrar_tls_port }}"
+    timeout: 30
+  when: keylime_registrar_state == 'started'

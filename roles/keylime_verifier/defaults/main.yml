@@ -1,0 +1,49 @@
+---
+# Verifier bind address and port
+keylime_verifier_ip: "127.0.0.1"
+keylime_verifier_port: 8881
+
+# Registrar connection (the verifier queries the registrar)
+keylime_verifier_registrar_ip: "127.0.0.1"
+keylime_verifier_registrar_port: 8891
+
+# TLS configuration
+# Set to "generate" to auto-generate, "default" to use shared cv_ca dir
+keylime_verifier_tls_dir: generate
+
+# Database configuration
+# Set to "sqlite" for default SQLite, or a full SQLAlchemy URL
+keylime_verifier_database_url: sqlite
+
+# Whether to auto-migrate database schema
+keylime_verifier_auto_migrate_db: true
+
+# Number of worker processes (0 = one per CPU)
+keylime_verifier_num_workers: 0
+
+# Attestation mode: "pull" or "push"
+keylime_verifier_mode: ""
+
+# Enable mTLS between agent, verifier, and tenant
+keylime_verifier_enable_agent_mtls: true
+
+# Revocation notification methods: agent, zeromq, webhook
+keylime_verifier_revocation_notifications:
+  - agent
+
+# Webhook URL for revocation notifications (when webhook is enabled)
+keylime_verifier_webhook_url: ""
+
+# Measured boot policy
+keylime_verifier_measured_boot_policy_name: accept-all
+
+# Service management
+keylime_verifier_state: started
+keylime_verifier_enabled: true
+
+# Additional configuration options (written as-is to the drop-in config)
+# Example:
+#   keylime_verifier_extra_config:
+#     quote_interval: "5"
+#     max_retries: "10"
+keylime_verifier_extra_config: {}

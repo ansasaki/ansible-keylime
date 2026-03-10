@@ -1,0 +1,104 @@
+---
+- name: Load OS-specific variables
+  ansible.builtin.include_vars: "{{ ansible_os_family }}.yml"
+
+- name: Install keylime agent (package)
+  ansible.builtin.dnf:
+    name: "{{ _keylime_agent_package }}{{ _keylime_agent_version_suffix }}"
+    state: present
+  become: true
+  when: keylime_agent_install_method == 'package'
+  vars:
+    _keylime_agent_version_suffix: "{{ '-' + keylime_agent_version if keylime_agent_version else '' }}"
+
+- name: Install keylime agent (source)
+  when: keylime_agent_install_method == 'source'
+  block:
+    - name: Install Rust build dependencies
+      ansible.builtin.dnf:
+        name:
+          - cargo
+          - rust
+          - gcc
+          - openssl-devel
+          - tpm2-tss-devel
+          - dbus-devel
+          - clang-devel
+        state: present
+      become: true
+
+    - name: Clone rust-keylime repository
+      ansible.builtin.git:
+        repo: "{{ keylime_agent_source_repo }}"
+        dest: "{{ keylime_agent_build_dir }}"
+        version: "{{ keylime_agent_source_version }}"
+      become: true
+
+    - name: Build rust-keylime
+      ansible.builtin.command:
+        cmd: cargo build --release
+        chdir: "{{ keylime_agent_build_dir }}"
+      become: true
+      changed_when: true
+
+    - name: Install keylime agent binary
+      ansible.builtin.copy:
+        src: "{{ keylime_agent_build_dir }}/target/release/keylime_agent"
+        dest: /usr/bin/keylime_agent
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0755"
+      become: true
+
+- name: Ensure agent config directory exists
+  ansible.builtin.file:
+    path: "{{ keylime_config_dir | default('/etc/keylime') }}/agent.conf.d"
+    state: directory
+    owner: root
+    group: "{{ keylime_group | default('keylime') }}"
+    mode: "0750"
+  become: true
+
+- name: Deploy agent configuration
+  ansible.builtin.template:
+    src: agent.conf.j2
+    dest: "{{ keylime_config_dir | default('/etc/keylime') }}/agent.conf.d/ansible.conf"
+    owner: root
+    group: "{{ keylime_group | default('keylime') }}"
+    mode: "0640"
+  become: true
+  notify: Restart keylime_agent
+
+- name: Ensure keylime data directory ownership
+  ansible.builtin.file:
+    path: "{{ keylime_data_dir | default('/var/lib/keylime') }}"
+    state: directory
+    owner: "{{ keylime_user | default('keylime') }}"
+    group: "{{ keylime_group | default('keylime') }}"
+    mode: "0750"
+  become: true
+
+- name: Open agent firewall port
+  ansible.posix.firewalld:
+    port: "{{ keylime_agent_port }}/tcp"
+    permanent: true
+    immediate: true
+    state: enabled
+  become: true
+  when: keylime_manage_firewall | default(true)
+
+- name: Manage keylime_agent service
+  ansible.builtin.systemd:
+    name: keylime_agent
+    state: "{{ keylime_agent_state }}"
+    enabled: "{{ keylime_agent_enabled }}"
+    daemon_reload: true
+  become: true
+
+- name: Wait for agent to be ready
+  ansible.builtin.wait_for:
+    host: "{{ keylime_agent_ip }}"
+    port: "{{ keylime_agent_port }}"
+    timeout: 30
+  when: keylime_agent_state == 'started'

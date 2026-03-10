@@ -1,0 +1,10 @@
+---
+# swtpm state directory
+keylime_tpm_emulator_state_dir: /var/lib/swtpm-localca
+
+# TPM version to emulate
+keylime_tpm_emulator_tpm_version: 2
+
+# Service management
+keylime_tpm_emulator_state: started
+keylime_tpm_emulator_enabled: true

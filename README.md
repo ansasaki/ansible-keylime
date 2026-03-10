@@ -1,70 +1,146 @@
 # Ansible Keylime
 
-[![Build Status](https://travis-ci.org/keylime/ansible-keylime.svg?branch=master)](https://travis-ci.org/keylime/ansible-keylime) [![Gitter chat](https://badges.gitter.im/gitterHQ/gitter.png)](https://gitter.im/keylime-project/community)
+Ansible roles for deploying [Keylime](https://keylime.dev/), an open-source
+TPM-based remote attestation system.
 
-Ansible role to deploy [Keylime](https://github.com/keylime/keylime) with the [rust implementation of the keylime agent](https://github.com/keylime/rust-keylime) against
-a Hardware TPM.
+## Roles
 
-The role is currently configured to work with Fedora 35.
+| Role | Description |
+|---|---|
+| `keylime_common` | Shared dependencies, TLS CA, user/group setup |
+| `keylime_verifier` | Install and configure the keylime verifier service |
+| `keylime_registrar` | Install and configure the keylime registrar service |
+| `keylime_agent` | Install and configure the keylime Rust agent |
+| `keylime_tpm_emulator` | Set up swtpm (software TPM) for development/testing |
+| `keylime_ima` | Configure Linux IMA for runtime integrity measurement |
 
-Contributions are welcome, should anyone wish to have this role provision other
-Linux distributions.
+## Requirements
 
-For details on using Keylime, please consult the
-[project documentation](https://keylime-docs.readthedocs.io/en/latest/)
+- **Ansible:** >= 2.14
+- **Target OS:** Fedora 41+, RHEL 10, CentOS Stream 10
+- **Collections:** `ansible.posix` (for `firewalld` module)
 
-## Usage
-
-Run the example playbook against your target remote host(s).
+Install required collections:
 
 ```bash
-ansible-playbook -i your_hosts playbook.yml
+ansible-galaxy collection install ansible.posix
 ```
 
-## Get started with Keylime
+## Quick Start
 
-The best way to get started is to read the [Keylime
-Documentation](https://keylime-docs.readthedocs.io/en/latest/), however if
-you're keen to get started right away, follow these steps.
+### Two-Host Production Deployment
 
-You first need to decide on if you will use the revocation framework, if
-so you will need to install golang and set the following value in
-`/etc/keylime.conf`
+1. Copy the example inventory:
 
-`ca_implementation = cfssl`
+```bash
+cp examples/inventory/hosts.yml.example inventory/hosts.yml
+```
 
-Alternately you can set `openssl` which has no other dependencies.
+2. Edit `inventory/hosts.yml` with your server and agent hostnames/IPs.
 
-You now need to start the following services.
+3. Deploy:
 
-`# keylime_verifier`
+```bash
+ansible-playbook -i inventory/hosts.yml playbooks/site.yml
+```
 
-`# keylime_registrar`
+### Single-Host Development Setup
 
-To run the agent, navigate to the rust-keylime directory and start the agent. 
+```bash
+ansible-playbook -i examples/inventory/single-host.yml.example playbooks/demo.yml
+```
 
-`# RUST_LOG=keylime_agent=trace cargo run --bin keylime_agent `
+This sets up a software TPM, IMA, and all keylime components on localhost.
 
-| Note: Keylime Agent requires a TPM active that the agent can take ownership on|
-| --- |
+## Playbooks
 
-You can now set up a use case, a good first scenario to try out would be [IMA
-Integrity Monitoring](https://keylime-docs.readthedocs.io/en/latest/user_guide/runtime_ima.html)
+| Playbook | Description |
+|---|---|
+| `playbooks/site.yml` | Full deployment (registrar + verifier + agent) |
+| `playbooks/server.yml` | Registrar + verifier only |
+| `playbooks/agent.yml` | Agent only |
+| `playbooks/demo.yml` | Full demo environment with swtpm and IMA |
 
-For more detailed set up scenarios, see the [Keylime
-documentation](https://keylime-docs.readthedocs.io/en/latest/user_guide/runtime_ima.html)
+## Configuration
+
+All roles expose configuration through Ansible variables with sensible
+defaults. See each role's `defaults/main.yml` for the full list.
+
+### Common Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `keylime_install_method` | `package` | Install from OS packages or source |
+| `keylime_tls_dir` | `/var/lib/keylime/cv_ca` | TLS certificate directory |
+| `keylime_generate_tls` | `true` | Auto-generate TLS CA and certificates |
+| `keylime_manage_firewall` | `true` | Manage firewalld rules |
+
+### Verifier Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `keylime_verifier_ip` | `127.0.0.1` | Bind address |
+| `keylime_verifier_port` | `8881` | Listen port |
+| `keylime_verifier_registrar_ip` | `127.0.0.1` | Registrar address |
+| `keylime_verifier_mode` | (empty) | Attestation mode: `pull` or `push` |
+
+### Registrar Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `keylime_registrar_ip` | `127.0.0.1` | Bind address |
+| `keylime_registrar_port` | `8890` | HTTP port (agent registration) |
+| `keylime_registrar_tls_port` | `8891` | HTTPS port (admin queries) |
+| `keylime_registrar_tpm_identity` | `default` | TPM identity mode |
+
+### Agent Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `keylime_agent_ip` | `127.0.0.1` | Bind address |
+| `keylime_agent_port` | `9002` | Listen port |
+| `keylime_agent_registrar_ip` | `127.0.0.1` | Registrar address |
+| `keylime_agent_uuid` | `d432fbb3-...` | Agent UUID (`hash_ek` for EK-derived) |
+| `keylime_agent_install_method` | `package` | `package` or `source` |
+| `keylime_agent_run_as` | `keylime:tss` | Privilege drop user:group |
+
+## Architecture
+
+The roles are designed to be composable. The verifier and registrar are
+separate roles that can be deployed to different hosts or co-located:
+
+```
+keylime_common  <──  keylime_verifier
+                <──  keylime_registrar
+                <──  keylime_agent
+
+keylime_tpm_emulator  (standalone, optional)
+keylime_ima           (standalone, optional)
+```
+
+### Separate Verifier and Registrar Hosts
+
+```yaml
+- hosts: registrar_host
+  roles:
+    - keylime_registrar
+
+- hosts: verifier_host
+  roles:
+    - keylime_verifier
+  vars:
+    keylime_verifier_registrar_ip: "{{ registrar_host_ip }}"
+```
 
 ## License
 
 Apache 2.0
 
-## Contribute
+## Contributing
 
-Please do! Pull requests are welcome.
+Pull requests are welcome. Please ensure:
 
-Please ensure CI tests pass!
-
-## Contributors
-
-* Luke Hinds (lhinds@redhat.com)
-* Leo Jia (ljia@redhat.com )
+- `ansible-lint` passes with no warnings
+- `yamllint` passes
+- New variables are documented in `defaults/main.yml`
+- Tasks use fully qualified collection names (FQCN)

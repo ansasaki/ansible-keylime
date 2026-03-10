@@ -1,0 +1,8 @@
+---
+- name: Restart keylime_verifier
+  ansible.builtin.systemd:
+    name: keylime_verifier
+    state: restarted
+    daemon_reload: true
+  become: true
+  when: keylime_verifier_state == 'started'

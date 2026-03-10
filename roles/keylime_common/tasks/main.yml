@@ -1,0 +1,52 @@
+---
+- name: Load OS-specific variables
+  ansible.builtin.include_vars: "{{ ansible_os_family }}.yml"
+
+- name: Install common keylime packages
+  ansible.builtin.dnf:
+    name: "{{ _keylime_common_packages }}"
+    state: present
+  become: true
+
+- name: Ensure keylime data directory exists
+  ansible.builtin.file:
+    path: "{{ keylime_data_dir }}"
+    state: directory
+    owner: "{{ keylime_user }}"
+    group: "{{ keylime_group }}"
+    mode: "0750"
+  become: true
+
+- name: Ensure keylime config directory exists
+  ansible.builtin.file:
+    path: "{{ keylime_config_dir }}"
+    state: directory
+    owner: root
+    group: "{{ keylime_group }}"
+    mode: "0750"
+  become: true
+
+- name: Generate TLS certificates
+  when: keylime_generate_tls
+  block:
+    - name: Check if TLS CA already exists
+      ansible.builtin.stat:
+        path: "{{ keylime_tls_dir }}/cacert.crt"
+      register: _keylime_ca_cert
+
+    - name: Generate TLS CA and certificates
+      ansible.builtin.command:
+        cmd: keylime_ca --dir {{ keylime_tls_dir }}
+      become: true
+      when: not _keylime_ca_cert.stat.exists
+      changed_when: true
+
+    - name: Set TLS directory ownership
+      ansible.builtin.file:
+        path: "{{ keylime_tls_dir }}"
+        state: directory
+        owner: "{{ keylime_user }}"
+        group: "{{ keylime_group }}"
+        mode: "0750"
+        recurse: true
+      become: true

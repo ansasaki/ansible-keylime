@@ -1,0 +1,31 @@
+---
+# Install method: "package" (from OS repos) or "source" (from git)
+keylime_install_method: package
+
+# Package version constraint (empty = latest available)
+# Only used when keylime_install_method is "package"
+keylime_version: ""
+
+# Source repository and version
+# Only used when keylime_install_method is "source"
+keylime_source_repo: https://github.com/keylime/keylime.git
+keylime_source_version: master
+keylime_source_dir: /opt/keylime
+
+# TLS configuration
+# Set to "generate" to auto-generate CA and certificates
+keylime_tls_dir: /var/lib/keylime/cv_ca
+keylime_generate_tls: true
+
+# Configuration directory
+keylime_config_dir: /etc/keylime
+
+# Keylime data directory
+keylime_data_dir: /var/lib/keylime
+
+# User and group for running keylime services
+keylime_user: keylime
+keylime_group: keylime
+
+# Whether to manage firewall rules
+keylime_manage_firewall: true

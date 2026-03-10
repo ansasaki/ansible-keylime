@@ -1,0 +1,14 @@
+# Managed by Ansible - do not edit manually
+[Unit]
+Description=Software TPM 2.0 Emulator (swtpm)
+Before=tpm2-abrmd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/swtpm chardev --vtpm-proxy --tpmstate dir={{ keylime_tpm_emulator_state_dir }} --tpm2
+Restart=on-failure
+User=tss
+Group=tss
+
+[Install]
+WantedBy=multi-user.target

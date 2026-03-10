@@ -1,0 +1,68 @@
+---
+- name: Install IMA utilities
+  ansible.builtin.dnf:
+    name:
+      - ima-evm-utils
+    state: present
+  become: true
+
+- name: Get current kernel command line
+  ansible.builtin.command:
+    cmd: cat /proc/cmdline
+  register: _current_cmdline
+  changed_when: false
+
+- name: Add IMA kernel boot parameters
+  ansible.builtin.command:
+    cmd: "grubby --update-kernel=ALL --args='{{ item }}'"
+  loop: "{{ keylime_ima_kernel_params + keylime_ima_extra_kernel_params }}"
+  become: true
+  when: item not in _current_cmdline.stdout
+  changed_when: true
+  register: _grubby_result
+
+- name: Add IMA appraisal kernel parameters
+  ansible.builtin.command:
+    cmd: "grubby --update-kernel=ALL --args='ima_appraise=fix'"
+  become: true
+  when:
+    - keylime_ima_appraise
+    - "'ima_appraise=' not in _current_cmdline.stdout"
+  changed_when: true
+  register: _grubby_appraise_result
+
+- name: Deploy custom IMA policy
+  ansible.builtin.copy:
+    src: "{{ keylime_ima_custom_policy_src }}"
+    dest: /etc/ima/ima-policy
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  when:
+    - keylime_ima_policy == 'custom'
+    - keylime_ima_custom_policy_src | length > 0
+
+- name: Check if reboot is needed
+  ansible.builtin.set_fact:
+    _keylime_ima_reboot_needed: >-
+      {{ (_grubby_result is defined and _grubby_result is changed) or
+         (_grubby_appraise_result is defined and _grubby_appraise_result is changed) }}
+
+- name: Reboot to apply IMA kernel parameters
+  ansible.builtin.reboot:
+    msg: "Rebooting to apply IMA kernel parameters"
+    reboot_timeout: 300
+  become: true
+  when:
+    - _keylime_ima_reboot_needed | bool
+    - keylime_ima_reboot_if_needed
+
+- name: Warn if reboot is needed but not configured
+  ansible.builtin.debug:
+    msg: >-
+      IMA kernel parameters were changed but keylime_ima_reboot_if_needed is false.
+      A manual reboot is required for IMA to take effect.
+  when:
+    - _keylime_ima_reboot_needed | bool
+    - not keylime_ima_reboot_if_needed

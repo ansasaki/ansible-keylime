@@ -1,0 +1,16 @@
+---
+# Example inventory for single-host development/testing.
+# All keylime components run on localhost.
+
+all:
+  children:
+    keylime_server:
+      hosts:
+        localhost:
+          ansible_connection: local
+    keylime_agent:
+      hosts:
+        localhost:
+          ansible_connection: local
+      vars:
+        keylime_agent_uuid: hash_ek

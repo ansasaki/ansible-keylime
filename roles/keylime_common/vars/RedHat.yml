@@ -1,0 +1,14 @@
+---
+_keylime_common_packages:
+  - keylime-base
+  - python3-cryptography
+  - openssl
+  - tpm2-tools
+  - tpm2-tss
+
+_keylime_verifier_package: keylime-verifier
+_keylime_registrar_package: keylime-registrar
+_keylime_tenant_package: keylime-tenant
+_keylime_agent_package: keylime-agent-rust
+
+_keylime_firewall_service: firewalld

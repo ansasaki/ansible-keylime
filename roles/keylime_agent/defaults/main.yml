@@ -1,0 +1,51 @@
+---
+# Install method: "package" (from OS repos) or "source" (from git)
+keylime_agent_install_method: package
+
+# Package version constraint (empty = latest available)
+keylime_agent_version: ""
+
+# Source build options (only used when install_method is "source")
+keylime_agent_source_repo: https://github.com/keylime/rust-keylime.git
+keylime_agent_source_version: master
+keylime_agent_build_dir: /opt/rust-keylime
+
+# Agent UUID
+# "generate" for random, "hash_ek" for EK-derived, or a specific UUID string
+keylime_agent_uuid: "d432fbb3-d2f1-4a97-9ef7-75bd81c00000"
+
+# Agent bind address and port
+keylime_agent_ip: "127.0.0.1"
+keylime_agent_port: 9002
+
+# Contact address (how verifier/tenant reach the agent)
+keylime_agent_contact_ip: "{{ keylime_agent_ip }}"
+keylime_agent_contact_port: "{{ keylime_agent_port }}"
+
+# Registrar connection
+keylime_agent_registrar_ip: "127.0.0.1"
+keylime_agent_registrar_port: 8890
+
+# Enable mTLS between agent and verifier/tenant
+keylime_agent_enable_mtls: true
+
+# User to run the agent as (for privilege dropping)
+keylime_agent_run_as: "keylime:tss"
+
+# TPM algorithms
+keylime_agent_tpm_hash_alg: sha256
+keylime_agent_tpm_encryption_alg: rsa
+keylime_agent_tpm_signing_alg: rsassa
+
+# TPM owner password (empty = no password set)
+keylime_agent_tpm_ownerpassword: ""
+
+# IDevID/IAK support
+keylime_agent_enable_iak_idevid: false
+
+# Service management
+keylime_agent_state: started
+keylime_agent_enabled: true
+
+# Additional configuration options (written as-is to the drop-in config)
+keylime_agent_extra_config: {}

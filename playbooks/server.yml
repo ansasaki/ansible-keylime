@@ -1,0 +1,11 @@
+---
+# Deploy keylime registrar and verifier on the same host.
+#
+# Usage:
+#   ansible-playbook -i inventory playbooks/server.yml
+
+- name: Deploy keylime registrar and verifier
+  hosts: keylime_server
+  roles:
+    - keylime_registrar
+    - keylime_verifier

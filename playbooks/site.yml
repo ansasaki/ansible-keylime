@@ -1,0 +1,17 @@
+---
+# Full keylime deployment: registrar + verifier on server hosts,
+# agent on agent hosts.
+#
+# Usage:
+#   ansible-playbook -i inventory playbooks/site.yml
+
+- name: Deploy keylime registrar and verifier
+  hosts: keylime_server
+  roles:
+    - keylime_registrar
+    - keylime_verifier
+
+- name: Deploy keylime agent
+  hosts: keylime_agent
+  roles:
+    - keylime_agent

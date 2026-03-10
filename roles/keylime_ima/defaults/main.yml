@@ -1,0 +1,25 @@
+---
+# IMA policy to use: "tcb" (default kernel policy) or "custom"
+keylime_ima_policy: tcb
+
+# Path to a custom IMA policy file (on the controller)
+# Only used when keylime_ima_policy is "custom"
+keylime_ima_custom_policy_src: ""
+
+# IMA hash algorithm
+keylime_ima_hash: sha256
+
+# Whether to enable IMA appraisal
+keylime_ima_appraise: false
+
+# Kernel boot parameters for IMA
+# These are added via grubby
+keylime_ima_kernel_params:
+  - "ima_policy={{ keylime_ima_policy }}"
+  - "ima_hash={{ keylime_ima_hash }}"
+
+# Additional kernel parameters to add
+keylime_ima_extra_kernel_params: []
+
+# Whether to automatically reboot if kernel parameters changed
+keylime_ima_reboot_if_needed: false

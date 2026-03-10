@@ -1,0 +1,25 @@
+# Managed by Ansible - do not edit manually
+[verifier]
+ip = "{{ keylime_verifier_ip }}"
+port = {{ keylime_verifier_port }}
+registrar_ip = {{ keylime_verifier_registrar_ip }}
+registrar_port = {{ keylime_verifier_registrar_port }}
+tls_dir = {{ keylime_verifier_tls_dir }}
+database_url = {{ keylime_verifier_database_url }}
+auto_migrate_db = {{ keylime_verifier_auto_migrate_db | string }}
+num_workers = {{ keylime_verifier_num_workers }}
+enable_agent_mtls = {{ keylime_verifier_enable_agent_mtls | string }}
+measured_boot_policy_name = {{ keylime_verifier_measured_boot_policy_name }}
+{% if keylime_verifier_mode %}
+mode = {{ keylime_verifier_mode }}
+{% endif %}
+
+{% for key, value in keylime_verifier_extra_config.items() %}
+{{ key }} = {{ value }}
+{% endfor %}
+
+[revocations]
+enabled_revocation_notifications = {{ keylime_verifier_revocation_notifications | to_json }}
+{% if keylime_verifier_webhook_url %}
+webhook_url = {{ keylime_verifier_webhook_url }}
+{% endif %}
