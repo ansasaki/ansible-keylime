@@ -1,2 +1,10 @@
 ---
 profile: production
+
+# keylime_common intentionally defines variables with the keylime_ prefix
+# (not keylime_common_) because they are shared configuration consumed by
+# keylime_verifier, keylime_registrar, and keylime_agent roles.
+# Similarly, package name variables (_keylime_*_package) in keylime_common/vars/
+# are consumed by dependent roles.
+skip_list:
+  - var-naming[no-role-prefix]

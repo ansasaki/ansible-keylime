@@ -9,11 +9,10 @@ galaxy_info:
   platforms:
     - name: Fedora
       versions:
-        - 41
-        - 42
+        - all
     - name: EL
       versions:
-        - 10
+        - all
   galaxy_tags:
     - keylime
     - tpm
